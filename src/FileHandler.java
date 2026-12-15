@@ -141,6 +141,12 @@ public ArrayList<Person> loadUsers(){
   
     // Save and load settings (tariff rate and household budget)
 public boolean saveSettings(double tariffRate, double householdBudget) {
+if (tariffRate <= 0) {
+    throw new IllegalArgumentException("Tariff rate must be greater than 0");
+}
+if (householdBudget < 0) {
+    throw new IllegalArgumentException("Household budget cannot be negative");
+}
     try {
         PrintWriter writer = new PrintWriter(new FileWriter(settingsFile, false));
         writer.println("tariffRate," + tariffRate);
@@ -198,6 +204,8 @@ public boolean saveSettings(double tariffRate, double householdBudget) {
         s.close();
     } catch (IOException e) {
         System.out.println("Could not  read the settings file: " + e.getMessage());
+    } catch (NumberFormatException e) {
+        System.out.println("Invalid number format in settings file: " + e.getMessage());
     }
     return new double[]{tariffRate, householdBudget};
 }
@@ -319,6 +327,11 @@ public boolean saveSettings(double tariffRate, double householdBudget) {
 
     public boolean appendUsageLog(String date,String roomName,String applianceName,
         double hours,double units,double cost){
+    
+if (hours < 0 || units < 0 || cost < 0) {
+    throw new IllegalArgumentException("Hours, units and cost cannot be negative");
+}
+
             try{
                 PrintWriter writer = new PrintWriter(new FileWriter(logFile,true));
             writer.println(removeCommas(date)+","+removeCommas(roomName)+
