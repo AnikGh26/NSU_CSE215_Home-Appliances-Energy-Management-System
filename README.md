@@ -77,7 +77,7 @@ This project proposes a **Home Appliances Energy Management System** built in **
 ## Technologies Used
 * **Language:** Java (JDK)
 * **Architecture:** Object-Oriented Programming (Encapsulation, Inheritance, Polymorphism, Abstraction)
-* **GUI & Data Visualization:** JavaFX (UI Controls & Pie Charts)
+* **GUI & Data Visualization:** Java Swing
 * **Persistence:** File I/O (`FileHandler`)
 
 ---
