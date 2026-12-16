@@ -1,4 +1,4 @@
-public abstract class Appliances {
+public abstract class Appliances implements Billable, Controllable {
     private String name;
     private String room;
     private double powerInWatt;
@@ -6,7 +6,7 @@ public abstract class Appliances {
     private long startTime;
     private long totalTime;
 
-    public Appliances(String name, String room, double powerInWatt) throws InvalidApplianceException{
+    public Appliances(String name, String room, double powerInWatt) throws InvalidApplianceException {
         if (powerInWatt <= 0) {
             throw new InvalidApplianceException("Watt must be more than zero");
         }
