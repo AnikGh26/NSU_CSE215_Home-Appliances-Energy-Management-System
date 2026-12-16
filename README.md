@@ -1,7 +1,10 @@
 # Home Appliances Energy Management System
 
-**Course:** CSE215L (Programming Language II Lab) — Fall 2026 | **Section:** 05  
-**Institution:** North South University (NSU)
+**Course:** CSE215L (Programming Language II Lab) — Fall 2026<br>
+**Section:** 05<br>
+**Institution:** North South University (NSU)<br>
+**Faculty:** Ms. Silvia Ahmed, Senior Lecturer, ECE<br>
+**Lab Instructor:** Mir Faiyaz Hossain | [@mir8077faiyaz](https://github.com/mir8077faiyaz)
 
 ---
 
@@ -74,7 +77,7 @@ This project proposes a **Home Appliances Energy Management System** built in **
 ## Technologies Used
 * **Language:** Java (JDK)
 * **Architecture:** Object-Oriented Programming (Encapsulation, Inheritance, Polymorphism, Abstraction)
-* **GUI & Data Visualization:** JavaFX (UI Controls & Pie Charts)
+* **GUI & Data Visualization:** Java Swing
 * **Persistence:** File I/O (`FileHandler`)
 
 ---
