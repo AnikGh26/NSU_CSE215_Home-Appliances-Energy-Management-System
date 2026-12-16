@@ -162,6 +162,9 @@ public class Controller {
                 expRoom = r;
             }
         }
+        if (expRoom != null && expRoom.getBill(getRate()) == 0) {
+            return null;
+        }
         return expRoom;
     }
 
@@ -171,6 +174,9 @@ public class Controller {
             if (expAppliance == null || a.getBill(getRate()) > expAppliance.getBill(getRate())) {
                 expAppliance = a;
             }
+        }
+        if (expAppliance != null && expAppliance.getBill(getRate()) == 0) {
+            return null;
         }
         return expAppliance;
     }

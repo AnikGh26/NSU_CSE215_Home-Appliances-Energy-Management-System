@@ -16,8 +16,9 @@ public class Authentication {
         }
     }
 
-    public Person login(String username, String password, String role)
-            throws InvalidLoginException {
+    public Person login(String username, String password, String role) throws InvalidLoginException {
+        username = username.trim();
+        password = password.trim();
         Person p = controller.login(username, password);
         if (!p.getRole().equalsIgnoreCase(role)) {
             throw new InvalidLoginException("Wrong username, password or role!");
@@ -33,6 +34,10 @@ public class Authentication {
 
     public void addUser(Person who, String username, String fullName, String password) throws Exception {
         requireAdmin(who);
+
+        username = username.trim();
+        fullName = fullName.trim();
+        password = password.trim();
 
         if (username.isEmpty() || fullName.isEmpty() || password.isEmpty()) {
             throw new Exception("Please fill in all the fields.");

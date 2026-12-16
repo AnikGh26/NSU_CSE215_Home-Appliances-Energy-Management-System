@@ -118,7 +118,13 @@ public class FileHandler {
             System.out.println("Could not read the users file:    " + e.getMessage());
 
         }
-        if (usersList.isEmpty()) {
+        boolean hasAdmin = false;
+        for (int i = 0; i < usersList.size(); i++) {
+            if (usersList.get(i).getRole().equals("ADMIN")) {
+                hasAdmin = true;
+            }
+        }
+        if (!hasAdmin) {
             usersList.add(new Admin("admin", "admin123", "Default Admin"));
             saveUsers(usersList);
         }
