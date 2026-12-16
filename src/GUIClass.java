@@ -1,4 +1,3 @@
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -11,35 +10,37 @@ public class GUIClass {
     private Controller controller;
     private Authentication auth;
     private FileHandler files;
+
     private JFrame frame;
     private Person currentUser;
 
     private JComboBox<String> roomBox;
     private DefaultListModel<String> listModel = new DefaultListModel<>();
     private JList<String> applianceList = new JList<>(listModel);
-    private ArrayList<Appliances> shown = new ArrayList<>();
+    private ArrayList<Appliances> shownAppliances = new ArrayList<>();
 
-    private JLabel summary = new JLabel();
-    private JTextArea report = new JTextArea();
+    private JLabel summaryLabel = new JLabel();
+    private JTextArea reportArea = new JTextArea();
     private DecimalFormat df = new DecimalFormat("0.00");
-    private boolean refreshingRooms = false;
+    private boolean updatingRooms = false;
 
     public GUIClass(Controller c, Authentication a, FileHandler f) {
-        controller = c;
-        auth = a;
-        files = f;
+        this.controller = c;
+        this.auth = a;
+        this.files = f;
     }
 
     public void show() {
         frame = new JFrame("Home Energy Management System");
-        frame.setSize(1100, 720);
+        frame.setSize(1050, 680);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
         frame.addWindowListener(new WindowAdapter() {
+            @Override
             public void windowClosing(WindowEvent e) {
                 controller.switchOffAll();
-                save();
+                saveData();
                 frame.dispose();
                 System.exit(0);
             }
@@ -49,533 +50,486 @@ public class GUIClass {
         frame.setVisible(true);
     }
 
-    // Background image
-    private JPanel background() {
-        return new JPanel() {
-            String path = new File("living_room.png").exists()
-                    ? "living_room.png"
-                    : "src/living_room.png";
-            Image photo = new ImageIcon(path).getImage();
+    private Image getBackgroundImage() {
+        String path = new File("living_room.png").exists() ? "living_room.png" : "src/living_room.png";
+        return new ImageIcon(path).getImage();
+    }
 
+    private JPanel makeBgPanel() {
+        Image bg = getBackgroundImage();
+        return new JPanel(new BorderLayout()) {
+            @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                g.drawImage(photo, 0, 0, getWidth(), getHeight(), this);
+                g.drawImage(bg, 0, 0, getWidth(), getHeight(), this);
             }
         };
     }
 
-    // Login screen
     private void loginScreen() {
-        JPanel bg = background();
-        bg.setLayout(null);
+        JPanel bg = makeBgPanel();
+        bg.setLayout(new GridBagLayout());
 
-        JPanel card = new JPanel(null);
-        card.setBackground(new Color(255, 255, 255, 230));
-        card.setBounds(345, 155, 410, 390);
+        JPanel box = new JPanel(new GridLayout(9, 1, 6, 6));
+        box.setBorder(BorderFactory.createEmptyBorder(25, 35, 25, 35));
+        box.setBackground(new Color(255, 255, 255, 235));
 
         JLabel title = new JLabel("HOME ENERGY SYSTEM", SwingConstants.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 25));
+        title.setFont(new Font("Arial", Font.BOLD, 20));
         title.setForeground(new Color(28, 75, 95));
-        title.setBounds(25, 25, 360, 40);
-        card.add(title);
 
-        JLabel sub = new JLabel("Manage your home energy efficiently",
-                SwingConstants.CENTER);
-        sub.setBounds(30, 65, 350, 25);
-        card.add(sub);
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JComboBox<String> roleBox = new JComboBox<>(new String[] { "USER", "ADMIN" });
+        JButton loginButton = makeButton("LOGIN", new Color(28, 85, 105));
 
-        JLabel u = new JLabel("Username");
-        u.setBounds(55, 110, 100, 25);
-        card.add(u);
+        box.add(title);
+        box.add(new JLabel("Username:"));
+        box.add(usernameField);
+        box.add(new JLabel("Password:"));
+        box.add(passwordField);
+        box.add(new JLabel("Login As:"));
+        box.add(roleBox);
+        box.add(new JLabel(""));
+        box.add(loginButton);
 
-        JTextField username = new JTextField();
-        username.setBounds(55, 137, 300, 35);
-        card.add(username);
-
-        JLabel p = new JLabel("Password");
-        p.setBounds(55, 180, 100, 25);
-        card.add(p);
-
-        JPasswordField password = new JPasswordField();
-        password.setBounds(55, 207, 300, 35);
-        card.add(password);
-
-        JLabel roleLabel = new JLabel("Login as:");
-        roleLabel.setBounds(55, 250, 70, 30);
-        card.add(roleLabel);
-
-        JComboBox<String> roles = new JComboBox<>(new String[] { "USER", "ADMIN" });
-        roles.setBounds(125, 250, 150, 30);
-        card.add(roles);
-
-        JButton login = button("LOGIN", new Color(28, 85, 105));
-        login.setBounds(55, 300, 300, 38);
-        card.add(login);
-
-        login.addActionListener(e -> {
+        ActionListener doLogin = e -> {
             try {
-                currentUser = auth.login(username.getText(),
-                        new String(password.getPassword()),
-                        (String) roles.getSelectedItem());
-
-                dashboard();
-
+                currentUser = auth.login(
+                        usernameField.getText(),
+                        new String(passwordField.getPassword()),
+                        (String) roleBox.getSelectedItem());
+                dashboardScreen();
             } catch (InvalidLoginException ex) {
-                message(ex.getMessage());
+                showMessage(ex.getMessage());
             }
-        });
+        };
 
-        password.addActionListener(e -> login.doClick());
+        loginButton.addActionListener(doLogin);
+        passwordField.addActionListener(doLogin);
 
-        bg.add(card);
-        frame.setContentPane(bg);
-        frame.revalidate();
-        frame.repaint();
+        bg.add(box);
+        setScreen(bg);
     }
 
-    // Main dashboard
-    private void dashboard() {
-        JPanel bg = background();
-        bg.setLayout(null);
+    private void dashboardScreen() {
+        JPanel root = makeBgPanel();
+        root.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        JPanel panel = new JPanel(null);
-        panel.setBackground(new Color(255, 255, 255, 230));
-        panel.setBounds(25, 20, 1035, 635);
-        bg.add(panel);
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setOpaque(false);
+
+        JPanel topBar = new JPanel(new BorderLayout(5, 8));
+        topBar.setBackground(new Color(255, 255, 255, 235));
+        topBar.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         JLabel heading = new JLabel("HOME ENERGY DASHBOARD");
-        heading.setFont(new Font("Arial", Font.BOLD, 25));
+        heading.setFont(new Font("Arial", Font.BOLD, 22));
         heading.setForeground(new Color(28, 75, 95));
-        heading.setBounds(25, 15, 500, 40);
-        panel.add(heading);
 
-        JLabel welcome = new JLabel("Welcome, " +
-                currentUser.getFullName() + " | " + currentUser.getRole());
-        welcome.setBounds(620, 20, 270, 30);
-        panel.add(welcome);
-
-        JButton logout = button("LOGOUT", Color.DARK_GRAY);
-        logout.setBounds(915, 17, 95, 35);
-        panel.add(logout);
-
-        logout.addActionListener(e -> {
-            save();
+        JPanel userRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        userRight.setOpaque(false);
+        JLabel welcome = new JLabel("User: " + currentUser.getFullName() + " (" + currentUser.getRole() + ")");
+        JButton logoutBtn = makeButton("LOGOUT", Color.DARK_GRAY);
+        logoutBtn.addActionListener(e -> {
+            saveData();
             currentUser = null;
             loginScreen();
         });
 
-        summary.setFont(new Font("Arial", Font.BOLD, 15));
-        summary.setForeground(new Color(28, 75, 95));
-        summary.setBounds(30, 70, 960, 35);
-        panel.add(summary);
+        userRight.add(welcome);
+        userRight.add(logoutBtn);
 
-        JLabel roomLabel = new JLabel("Choose a room:");
-        roomLabel.setBounds(35, 120, 110, 30);
-        panel.add(roomLabel);
+        JPanel headerRow = new JPanel(new BorderLayout());
+        headerRow.setOpaque(false);
+        headerRow.add(heading, BorderLayout.WEST);
+        headerRow.add(userRight, BorderLayout.EAST);
 
+        summaryLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        summaryLabel.setForeground(new Color(28, 75, 95));
+
+        topBar.add(headerRow, BorderLayout.NORTH);
+        topBar.add(summaryLabel, BorderLayout.SOUTH);
+
+        JPanel leftPanel = new JPanel(new BorderLayout(8, 8));
+        leftPanel.setBackground(new Color(255, 255, 255, 235));
+        leftPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel roomRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        roomRow.setOpaque(false);
+        roomRow.add(new JLabel("Select Room:"));
         roomBox = new JComboBox<>();
-        roomBox.setBounds(145, 120, 220, 30);
-        panel.add(roomBox);
-
+        roomBox.setPreferredSize(new Dimension(200, 28));
         roomBox.addActionListener(e -> {
-            if (!refreshingRooms)
-                refresh();
+            if (!updatingRooms) {
+                refreshDashboard();
+            }
         });
+        roomRow.add(roomBox);
 
         applianceList.setFont(new Font("Arial", Font.PLAIN, 14));
-        applianceList.setFixedCellHeight(32);
+        applianceList.setFixedCellHeight(30);
+        JScrollPane listScroll = new JScrollPane(applianceList);
 
-        JScrollPane scroll = new JScrollPane(applianceList);
-        scroll.setBounds(35, 165, 580, 310);
-        panel.add(scroll);
+        JPanel buttonGrid = new JPanel(new GridLayout(0, 2, 8, 8));
+        buttonGrid.setOpaque(false);
 
-        JButton on = button("SWITCH ON", new Color(35, 135, 75));
-        JButton off = button("SWITCH OFF", new Color(190, 65, 65));
+        JButton onBtn = makeButton("SWITCH ON", new Color(35, 135, 75));
+        JButton offBtn = makeButton("SWITCH OFF", new Color(190, 65, 65));
+        onBtn.addActionListener(e -> switchAppliance(true));
+        offBtn.addActionListener(e -> switchAppliance(false));
+        buttonGrid.add(onBtn);
+        buttonGrid.add(offBtn);
 
-        on.setBounds(35, 485, 135, 38);
-        off.setBounds(180, 485, 135, 38);
-        panel.add(on);
-        panel.add(off);
-
-        on.addActionListener(e -> switchAppliance(true));
-        off.addActionListener(e -> switchAppliance(false));
-
-        // Admin-only buttons
         if (currentUser instanceof Admin) {
+            JButton addRoomBtn = makeButton("ADD ROOM", new Color(35, 105, 145));
+            JButton addAppBtn = makeButton("ADD APPLIANCE", new Color(35, 105, 145));
+            JButton delRoomBtn = makeButton("REMOVE ROOM", new Color(180, 65, 65));
+            JButton delAppBtn = makeButton("REMOVE APPLIANCE", new Color(180, 65, 65));
+            JButton addUserBtn = makeButton("ADD USER", new Color(35, 135, 75));
+            JButton delUserBtn = makeButton("REMOVE USER", new Color(180, 65, 65));
 
-            JButton addRoom = button("ADD ROOM", new Color(35, 105, 145));
-            JButton addApp = button("ADD APPLIANCE", new Color(35, 105, 145));
-            JButton delRoom = button("REMOVE ROOM", new Color(180, 65, 65));
-            JButton delApp = button("REMOVE APPLIANCE", new Color(180, 65, 65));
-            JButton addUser = button("ADD USER", new Color(35, 135, 75));
-            JButton delUser = button("REMOVE USER", new Color(180, 65, 65));
+            addRoomBtn.addActionListener(e -> addRoom());
+            addAppBtn.addActionListener(e -> addAppliance());
+            delRoomBtn.addActionListener(e -> removeRoom());
+            delAppBtn.addActionListener(e -> removeAppliance());
+            addUserBtn.addActionListener(e -> addUser());
+            delUserBtn.addActionListener(e -> removeUser());
 
-            addRoom.setBounds(330, 485, 130, 38);
-            addApp.setBounds(470, 485, 145, 38);
-            delRoom.setBounds(330, 530, 130, 38);
-            delApp.setBounds(470, 530, 145, 38);
-            addUser.setBounds(330, 575, 130, 38);
-            delUser.setBounds(470, 575, 145, 38);
-
-            panel.add(addRoom);
-            panel.add(addApp);
-            panel.add(delRoom);
-            panel.add(delApp);
-            panel.add(addUser);
-            panel.add(delUser);
-
-            addRoom.addActionListener(e -> addRoom());
-            addApp.addActionListener(e -> addAppliance());
-            delRoom.addActionListener(e -> removeRoom());
-            delApp.addActionListener(e -> removeAppliance());
-            addUser.addActionListener(e -> addUser());
-            delUser.addActionListener(e -> removeUser());
+            buttonGrid.add(addRoomBtn);
+            buttonGrid.add(addAppBtn);
+            buttonGrid.add(delRoomBtn);
+            buttonGrid.add(delAppBtn);
+            buttonGrid.add(addUserBtn);
+            buttonGrid.add(delUserBtn);
         }
 
-        JLabel reportTitle = new JLabel("ENERGY REPORT");
-        reportTitle.setFont(new Font("Arial", Font.BOLD, 16));
-        reportTitle.setBounds(650, 85, 250, 25);
-        panel.add(reportTitle);
+        leftPanel.add(roomRow, BorderLayout.NORTH);
+        leftPanel.add(listScroll, BorderLayout.CENTER);
+        leftPanel.add(buttonGrid, BorderLayout.SOUTH);
 
-        report.setEditable(false);
-        report.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        report.setBackground(new Color(248, 250, 250));
+        JPanel rightPanel = new JPanel(new BorderLayout(8, 8));
+        rightPanel.setBackground(new Color(255, 255, 255, 235));
+        rightPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        rightPanel.setPreferredSize(new Dimension(360, 0));
 
-        JScrollPane reportScroll = new JScrollPane(report);
-        reportScroll.setBounds(650, 120, 350, 405);
-        panel.add(reportScroll);
+        JLabel reportHeading = new JLabel("ENERGY REPORT");
+        reportHeading.setFont(new Font("Arial", Font.BOLD, 15));
 
-        JButton update = button("REFRESH DETAILS",
-                new Color(28, 85, 105));
-        update.setBounds(650, 540, 170, 38);
-        panel.add(update);
+        reportArea.setEditable(false);
+        reportArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        JScrollPane reportScroll = new JScrollPane(reportArea);
 
-        update.addActionListener(e -> refresh());
+        JButton refreshBtn = makeButton("REFRESH DETAILS", new Color(28, 85, 105));
+        refreshBtn.addActionListener(e -> refreshDashboard());
 
-        refresh();
-        frame.setContentPane(bg);
+        rightPanel.add(reportHeading, BorderLayout.NORTH);
+        rightPanel.add(reportScroll, BorderLayout.CENTER);
+        rightPanel.add(refreshBtn, BorderLayout.SOUTH);
+
+        content.add(topBar, BorderLayout.NORTH);
+        content.add(leftPanel, BorderLayout.CENTER);
+        content.add(rightPanel, BorderLayout.EAST);
+
+        root.add(content, BorderLayout.CENTER);
+
+        refreshDashboard();
+        setScreen(root);
+    }
+
+    private void refreshDashboard() {
+        if (roomBox == null || summaryLabel.getParent() == null) {
+            return;
+        }
+
+        String previousRoom = (String) roomBox.getSelectedItem();
+
+        updatingRooms = true;
+        roomBox.removeAllItems();
+        for (Room r : controller.getRooms()) {
+            roomBox.addItem(r.getName());
+        }
+        if (previousRoom != null) {
+            roomBox.setSelectedItem(previousRoom);
+        }
+        updatingRooms = false;
+
+        listModel.clear();
+        shownAppliances.clear();
+
+        Room selectedRoom = controller.findRoom((String) roomBox.getSelectedItem());
+        if (selectedRoom != null) {
+            for (Appliances a : selectedRoom.getAppliances()) {
+                shownAppliances.add(a);
+                String status = a.isOn() ? "ON" : "OFF";
+                String bill = df.format(a.getBill(controller.getRate()));
+                listModel.addElement(a.getName() + " | " + a.getType() + " | " + status + " | BDT " + bill);
+            }
+        }
+
+        summaryLabel.setText(
+                "Rooms: " + controller.getRooms().size()
+                        + "    Appliances: " + controller.getAllAppliances().size()
+                        + "    Units: " + df.format(controller.getHomeUnits()) + " kWh"
+                        + "    Total Bill: BDT " + df.format(controller.getHomeBill()));
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("HOME ENERGY REPORT\n");
+        sb.append("----------------------\n");
+        sb.append("Rate: BDT ").append(df.format(controller.getRate())).append("/unit\n");
+        sb.append("Total Units: ").append(df.format(controller.getHomeUnits())).append(" kWh\n");
+        sb.append("Total Bill: BDT ").append(df.format(controller.getHomeBill())).append("\n");
+        sb.append("Budget: BDT ").append(df.format(controller.getHomeBudget())).append("\n");
+        sb.append("Status: ").append(controller.isHomeOverBudget() ? "OVER BUDGET" : "Within Budget").append("\n\n");
+        sb.append("ROOM DETAILS\n");
+        sb.append("----------------------\n");
+
+        for (Room r : controller.getRooms()) {
+            sb.append(r.getName()).append(" (").append(r.getRoomType()).append(")\n");
+            sb.append("Units: ").append(df.format(r.getUnits())).append("\n");
+            sb.append("Bill: BDT ").append(df.format(r.getBill(controller.getRate()))).append("\n\n");
+        }
+
+        reportArea.setText(sb.toString());
+    }
+
+    private void addRoom() {
+        String name = JOptionPane.showInputDialog(frame, "Enter room name:");
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+
+        String[] roomTypes = {
+                "Bedroom", "Kitchen", "Bathroom", "Dining Room",
+                "Living Room", "Study Room", "Others"
+        };
+
+        String type = (String) JOptionPane.showInputDialog(
+                frame, "Select room type:", "Add Room",
+                JOptionPane.QUESTION_MESSAGE, null, roomTypes, roomTypes[0]);
+        if (type == null) {
+            return;
+        }
+
+        Room room = buildRoom(type, name.trim());
+        if (controller.addRoom(room)) {
+            saveData();
+            refreshDashboard();
+        } else {
+            showMessage("Room already exists.");
+        }
+    }
+
+    private Room buildRoom(String type, String name) {
+        switch (type) {
+            case "Bedroom":
+                return new Bedroom(name);
+            case "Kitchen":
+                return new Kitchen(name);
+            case "Bathroom":
+                return new Bathroom(name);
+            case "Dining Room":
+                return new DiningRoom(name);
+            case "Living Room":
+                return new LivingRoom(name);
+            case "Study Room":
+                return new StudyRoom(name);
+            default:
+                return new OtherRoom(name);
+        }
+    }
+
+    private void addAppliance() {
+        String roomName = (String) roomBox.getSelectedItem();
+        if (roomName == null) {
+            showMessage("Add a room first.");
+            return;
+        }
+
+        String[] appTypes = {
+                "Light", "Fan", "Exhaust Fan", "Air Conditioner", "Television",
+                "Refrigerator", "Microwave Oven", "Electric Kettle", "Rice Cooker",
+                "Blender", "Geyser", "Washing Machine", "Iron", "Computer", "Water Pump"
+        };
+
+        String type = (String) JOptionPane.showInputDialog(
+                frame, "Select appliance type:", "Add Appliance",
+                JOptionPane.QUESTION_MESSAGE, null, appTypes, appTypes[0]);
+        if (type == null) {
+            return;
+        }
+
+        String name = JOptionPane.showInputDialog(frame, "Enter appliance name:");
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+
+        try {
+            Appliances appliance = buildAppliance(type, name.trim(), roomName);
+            controller.addAppliances(roomName, appliance);
+            saveData();
+            refreshDashboard();
+        } catch (InvalidApplianceException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    private Appliances buildAppliance(String type, String name, String room) throws InvalidApplianceException {
+        switch (type) {
+            case "Light":
+                return new Light(name, room);
+            case "Fan":
+                return new Fan(name, room);
+            case "Exhaust Fan":
+                return new ExhaustFan(name, room);
+            case "Air Conditioner":
+                return new AirConditioner(name, room);
+            case "Television":
+                return new Television(name, room);
+            case "Refrigerator":
+                return new Refrigerator(name, room);
+            case "Microwave Oven":
+                return new MicrowaveOven(name, room);
+            case "Electric Kettle":
+                return new ElectricKettle(name, room);
+            case "Rice Cooker":
+                return new RiceCooker(name, room);
+            case "Blender":
+                return new Blender(name, room);
+            case "Geyser":
+                return new Geyser(name, room);
+            case "Washing Machine":
+                return new WashingMachine(name, room);
+            case "Iron":
+                return new Iron(name, room);
+            case "Computer":
+                return new Computer(name, room);
+            default:
+                return new WaterPump(name, room);
+        }
+    }
+
+    private void addUser() {
+        JTextField fullNameField = new JTextField();
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+
+        Object[] fields = {
+                "Full Name:", fullNameField,
+                "Username:", usernameField,
+                "Password:", passwordField
+        };
+
+        int choice = JOptionPane.showConfirmDialog(
+                frame, fields, "Create New User", JOptionPane.OK_CANCEL_OPTION);
+        if (choice != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            auth.addUser(
+                    currentUser,
+                    usernameField.getText(),
+                    fullNameField.getText(),
+                    new String(passwordField.getPassword()));
+            showMessage("User account created successfully!");
+            saveData();
+        } catch (Exception ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    private void removeUser() {
+        String username = JOptionPane.showInputDialog(frame, "Enter username to remove:");
+        if (username == null || username.trim().isEmpty()) {
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                frame, "Remove user '" + username.trim() + "'?",
+                "Confirm Removal", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            auth.removeUser(currentUser, username.trim());
+            showMessage("User removed successfully!");
+            saveData();
+        } catch (Exception ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    private void switchAppliance(boolean turnOn) {
+        int index = applianceList.getSelectedIndex();
+        if (index < 0) {
+            showMessage("Select an appliance first.");
+            return;
+        }
+
+        Appliances selected = shownAppliances.get(index);
+        if (turnOn) {
+            selected.switchOn();
+        } else {
+            selected.switchOff();
+        }
+
+        saveData();
+        refreshDashboard();
+    }
+
+    private void removeAppliance() {
+        int index = applianceList.getSelectedIndex();
+        if (index < 0) {
+            showMessage("Select an appliance first.");
+            return;
+        }
+
+        String roomName = (String) roomBox.getSelectedItem();
+        String appName = shownAppliances.get(index).getName();
+        controller.deleteAppliances(roomName, appName);
+
+        saveData();
+        refreshDashboard();
+    }
+
+    private void removeRoom() {
+        String roomName = (String) roomBox.getSelectedItem();
+        if (roomName == null) {
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                frame, "Remove room '" + roomName + "' and its appliances?",
+                "Confirm Removal", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            controller.deleteRoom(roomName);
+            saveData();
+            refreshDashboard();
+        }
+    }
+
+    private void setScreen(JPanel panel) {
+        frame.setContentPane(panel);
         frame.revalidate();
         frame.repaint();
     }
 
-    // Refresh dashboard information
-    private void refresh() {
-        if (roomBox == null || summary.getParent() == null)
-            return;
-
-        String selected = (String) roomBox.getSelectedItem();
-
-        refreshingRooms = true;
-        roomBox.removeAllItems();
-
-        for (Room r : controller.getRooms()) {
-            roomBox.addItem(r.getName());
-        }
-
-        if (selected != null)
-            roomBox.setSelectedItem(selected);
-        refreshingRooms = false;
-
-        listModel.clear();
-        shown.clear();
-
-        Room room = controller.findRoom(
-                (String) roomBox.getSelectedItem());
-
-        if (room != null) {
-            for (Appliances a : room.getAppliances()) {
-                shown.add(a);
-                listModel.addElement(a.getName() + " | " + a.getType()
-                        + " | " + (a.isOn() ? "ON" : "OFF")
-                        + " | BDT " + df.format(a.getBill(controller.getRate())));
-            }
-        }
-
-        summary.setText("Rooms: " + controller.getRooms().size()
-                + "    Appliances: " + controller.getAllAppliances().size()
-                + "    Units: " + df.format(controller.getHomeUnits())
-                + " kWh    Total Bill: BDT "
-                + df.format(controller.getHomeBill()));
-
-        report.setText("HOME ENERGY REPORT\n----------------------\n"
-                + "Rate: BDT " + df.format(controller.getRate())
-                + "/unit\nTotal Units: " + df.format(controller.getHomeUnits())
-                + " kWh\nTotal Bill: BDT " + df.format(controller.getHomeBill())
-                + "\nBudget: BDT " + df.format(controller.getHomeBudget())
-                + "\nStatus: "
-                + (controller.isHomeOverBudget() ? "OVER BUDGET" : "Within Budget")
-                + "\n\nROOM DETAILS\n----------------------\n");
-
-        for (Room r : controller.getRooms()) {
-            report.append(r.getName() + " (" + r.getRoomType() + ")"
-                    + "\nUnits: " + df.format(r.getUnits())
-                    + "\nBill: BDT " + df.format(r.getBill(controller.getRate()))
-                    + "\n\n");
-        }
-    }
-
-    // Add a room
-    private void addRoom() {
-        String name = JOptionPane.showInputDialog(frame, "Enter room name:");
-        if (name == null || name.trim().isEmpty())
-            return;
-
-        String[] types = { "Bedroom", "Kitchen", "Bathroom", "Dining Room",
-                "Living Room", "Study Room", "Others" };
-
-        String type = (String) JOptionPane.showInputDialog(frame,
-                "Select room type:", "Add Room",
-                JOptionPane.QUESTION_MESSAGE, null, types, types[0]);
-
-        if (type == null)
-            return;
-
-        Room r;
-
-        switch (type) {
-            case "Bedroom":
-                r = new Bedroom(name.trim());
-                break;
-            case "Kitchen":
-                r = new Kitchen(name.trim());
-                break;
-            case "Bathroom":
-                r = new Bathroom(name.trim());
-                break;
-            case "Dining Room":
-                r = new DiningRoom(name.trim());
-                break;
-            case "Living Room":
-                r = new LivingRoom(name.trim());
-                break;
-            case "Study Room":
-                r = new StudyRoom(name.trim());
-                break;
-            default:
-                r = new OtherRoom(name.trim());
-        }
-
-        if (controller.addRoom(r)) {
-            save();
-            refresh();
-        } else {
-            message("Room already exists.");
-        }
-    }
-
-    // Add an appliance
-    private void addAppliance() {
-        String room = (String) roomBox.getSelectedItem();
-
-        if (room == null) {
-            message("Add a room first.");
-            return;
-        }
-
-        String[] types = { "Light", "Fan", "Exhaust Fan",
-                "Air Conditioner", "Television", "Refrigerator",
-                "Microwave Oven", "Electric Kettle", "Rice Cooker",
-                "Blender", "Geyser", "Washing Machine", "Iron",
-                "Computer", "Water Pump" };
-
-        String type = (String) JOptionPane.showInputDialog(frame,
-                "Select appliance type:", "Add Appliance",
-                JOptionPane.QUESTION_MESSAGE, null, types, types[0]);
-
-        if (type == null)
-            return;
-
-        String name = JOptionPane.showInputDialog(frame,
-                "Enter appliance name:");
-
-        if (name == null || name.trim().isEmpty())
-            return;
-
-        try {
-            Appliances a;
-
-            switch (type) {
-                case "Light":
-                    a = new Light(name.trim(), room);
-                    break;
-                case "Fan":
-                    a = new Fan(name.trim(), room);
-                    break;
-                case "Exhaust Fan":
-                    a = new ExhaustFan(name.trim(), room);
-                    break;
-                case "Air Conditioner":
-                    a = new AirConditioner(name.trim(), room);
-                    break;
-                case "Television":
-                    a = new Television(name.trim(), room);
-                    break;
-                case "Refrigerator":
-                    a = new Refrigerator(name.trim(), room);
-                    break;
-                case "Microwave Oven":
-                    a = new MicrowaveOven(name.trim(), room);
-                    break;
-                case "Electric Kettle":
-                    a = new ElectricKettle(name.trim(), room);
-                    break;
-                case "Rice Cooker":
-                    a = new RiceCooker(name.trim(), room);
-                    break;
-                case "Blender":
-                    a = new Blender(name.trim(), room);
-                    break;
-                case "Geyser":
-                    a = new Geyser(name.trim(), room);
-                    break;
-                case "Washing Machine":
-                    a = new WashingMachine(name.trim(), room);
-                    break;
-                case "Iron":
-                    a = new Iron(name.trim(), room);
-                    break;
-                case "Computer":
-                    a = new Computer(name.trim(), room);
-                    break;
-                default:
-                    a = new WaterPump(name.trim(), room);
-            }
-
-            controller.addAppliances(room, a);
-            save();
-            refresh();
-
-        } catch (InvalidApplianceException ex) {
-            message(ex.getMessage());
-        }
-    }
-
-    // Admin creates a new User account
-    private void addUser() {
-        JTextField name = new JTextField();
-        JTextField username = new JTextField();
-        JPasswordField password = new JPasswordField();
-
-        Object[] fields = {
-                "Full Name:", name,
-                "Username:", username,
-                "Password:", password
-        };
-
-        int result = JOptionPane.showConfirmDialog(frame, fields,
-                "Create New User", JOptionPane.OK_CANCEL_OPTION);
-
-        if (result != JOptionPane.OK_OPTION)
-            return;
-
-        try {
-            auth.addUser(currentUser, username.getText(),
-                    name.getText(), new String(password.getPassword()));
-
-            message("User account created successfully!");
-            save();
-
-        } catch (Exception ex) {
-            message(ex.getMessage());
-        }
-    }
-
-    // Admin removes a User account
-    private void removeUser() {
-        String username = JOptionPane.showInputDialog(frame,
-                "Enter the username to remove:");
-
-        if (username == null || username.trim().isEmpty())
-            return;
-
-        int confirm = JOptionPane.showConfirmDialog(frame,
-                "Are you sure you want to remove " + username + "?",
-                "Confirm Removal", JOptionPane.YES_NO_OPTION);
-
-        if (confirm != JOptionPane.YES_OPTION)
-            return;
-
-        try {
-            auth.removeUser(currentUser, username.trim());
-            message("User removed successfully!");
-            save();
-
-        } catch (Exception ex) {
-            message(ex.getMessage());
-        }
-    }
-
-    // Switch an appliance ON or OFF
-    private void switchAppliance(boolean turnOn) {
-        int index = applianceList.getSelectedIndex();
-
-        if (index < 0) {
-            message("Select an appliance first.");
-            return;
-        }
-
-        if (turnOn)
-            shown.get(index).switchOn();
-        else
-            shown.get(index).switchOff();
-
-        save();
-        refresh();
-    }
-
-    // Remove an appliance
-    private void removeAppliance() {
-        int index = applianceList.getSelectedIndex();
-
-        if (index < 0) {
-            message("Select an appliance first.");
-            return;
-        }
-
-        controller.deleteAppliances(
-                (String) roomBox.getSelectedItem(),
-                shown.get(index).getName());
-
-        save();
-        refresh();
-    }
-
-    // Remove a room
-    private void removeRoom() {
-        String room = (String) roomBox.getSelectedItem();
-
-        if (room == null)
-            return;
-
-        int confirm = JOptionPane.showConfirmDialog(frame,
-                "Remove this room and its appliances?",
-                "Confirm Removal", JOptionPane.YES_NO_OPTION);
-
-        if (confirm == JOptionPane.YES_OPTION) {
-            controller.deleteRoom(room);
-            save();
-            refresh();
-        }
-    }
-
-    // Save project data
-    private void save() {
+    private void saveData() {
         files.saveAll(controller);
     }
 
-    // Common button design
-    private JButton button(String text, Color color) {
-        JButton b = new JButton(text);
-        b.setFont(new Font("Arial", Font.BOLD, 13));
-        b.setBackground(color);
-        b.setForeground(Color.WHITE);
-        b.setOpaque(true);
-        b.setFocusPainted(false);
-        return b;
+    private JButton makeButton(String text, Color bgColor) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Arial", Font.BOLD, 12));
+        btn.setBackground(bgColor);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        return btn;
     }
 
-    // Display messages
-    private void message(String text) {
+    private void showMessage(String text) {
         JOptionPane.showMessageDialog(frame, text);
     }
 }
