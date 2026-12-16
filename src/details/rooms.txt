@@ -1,0 +1,2 @@
+MasterBedroom,Bedroom,0.0
+MasterBedroom Bathroom,Bathroom,0.0

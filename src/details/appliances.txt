@@ -1,0 +1,6 @@
+Light,Light1,MasterBedroom,319120
+Air Conditioner,AC,MasterBedroom,324531
+Light,RodLight,MasterBedroom,311557
+Light,LED Light,MasterBedroom Bathroom,252388
+Exhaust Fan,ExhaustFan,MasterBedroom Bathroom,244481
+Geyser,Geyser,MasterBedroom Bathroom,48211

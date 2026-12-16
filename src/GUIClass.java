@@ -21,6 +21,7 @@ public class GUIClass {
 
     private JLabel summaryLabel = new JLabel();
     private JTextArea reportArea = new JTextArea();
+    private PieChartPanel pieChartPanel = new PieChartPanel();
     private DecimalFormat df = new DecimalFormat("0.00");
     private boolean updatingRooms = false;
 
@@ -32,7 +33,7 @@ public class GUIClass {
 
     public void show() {
         frame = new JFrame("Home Energy Management System");
-        frame.setSize(1050, 680);
+        frame.setSize(1080, 700);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
@@ -211,20 +212,29 @@ public class GUIClass {
         JPanel rightPanel = new JPanel(new BorderLayout(8, 8));
         rightPanel.setBackground(new Color(255, 255, 255, 235));
         rightPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        rightPanel.setPreferredSize(new Dimension(360, 0));
+        rightPanel.setPreferredSize(new Dimension(380, 0));
 
-        JLabel reportHeading = new JLabel("ENERGY REPORT");
+        JLabel reportHeading = new JLabel("ENERGY REPORT & PIE CHART");
         reportHeading.setFont(new Font("Arial", Font.BOLD, 15));
 
+        JPanel rightCenter = new JPanel(new GridLayout(2, 1, 8, 8));
+        rightCenter.setOpaque(false);
+
+        pieChartPanel.setBackground(Color.WHITE);
+        pieChartPanel.setBorder(BorderFactory.createLineBorder(new Color(210, 220, 225)));
+
         reportArea.setEditable(false);
-        reportArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        reportArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
         JScrollPane reportScroll = new JScrollPane(reportArea);
+
+        rightCenter.add(pieChartPanel);
+        rightCenter.add(reportScroll);
 
         JButton refreshBtn = makeButton("REFRESH DETAILS", new Color(28, 85, 105));
         refreshBtn.addActionListener(e -> refreshDashboard());
 
         rightPanel.add(reportHeading, BorderLayout.NORTH);
-        rightPanel.add(reportScroll, BorderLayout.CENTER);
+        rightPanel.add(rightCenter, BorderLayout.CENTER);
         rightPanel.add(refreshBtn, BorderLayout.SOUTH);
 
         content.add(topBar, BorderLayout.NORTH);
@@ -291,6 +301,76 @@ public class GUIClass {
         }
 
         reportArea.setText(sb.toString());
+        pieChartPanel.repaint();
+    }
+
+    private class PieChartPanel extends JPanel {
+        private final Color[] sliceColors = {
+                new Color(41, 128, 185),
+                new Color(39, 174, 96),
+                new Color(230, 126, 34),
+                new Color(142, 68, 173),
+                new Color(231, 76, 60),
+                new Color(22, 160, 133),
+                new Color(241, 196, 15)
+        };
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+            g2.setColor(new Color(28, 75, 95));
+            g2.drawString("Room Cost Share (Pie Chart)", 10, 18);
+
+            ArrayList<Room> rooms = controller.getRooms();
+            double totalBill = controller.getHomeBill();
+
+            if (rooms.isEmpty() || totalBill <= 0) {
+                g2.setFont(new Font("Arial", Font.PLAIN, 12));
+                g2.setColor(Color.GRAY);
+                g2.drawString("Switch on appliances & refresh to see chart", 10, 45);
+                return;
+            }
+
+            int diameter = Math.min(getWidth() - 180, getHeight() - 40);
+            if (diameter < 70) {
+                diameter = 70;
+            }
+            int x = 15;
+            int y = 28;
+
+            int startAngle = 0;
+            int legendY = 36;
+
+            for (int i = 0; i < rooms.size(); i++) {
+                Room r = rooms.get(i);
+                double bill = r.getBill(controller.getRate());
+                if (bill <= 0) {
+                    continue;
+                }
+
+                Color c = sliceColors[i % sliceColors.length];
+                int arcAngle = (int) Math.round((bill / totalBill) * 360.0);
+                if (i == rooms.size() - 1) {
+                    arcAngle = 360 - startAngle;
+                }
+
+                g2.setColor(c);
+                g2.fillArc(x, y, diameter, diameter, startAngle, arcAngle);
+                startAngle += arcAngle;
+
+                int legendX = x + diameter + 15;
+                g2.fillRect(legendX, legendY - 10, 10, 10);
+                g2.setColor(Color.DARK_GRAY);
+                g2.setFont(new Font("Arial", Font.PLAIN, 11));
+                int percent = (int) Math.round((bill / totalBill) * 100.0);
+                g2.drawString(r.getName() + " (" + percent + "%)", legendX + 15, legendY);
+                legendY += 18;
+            }
+        }
     }
 
     private void addRoom() {
@@ -480,18 +560,41 @@ public class GUIClass {
     }
 
     private void removeAppliance() {
-        int index = applianceList.getSelectedIndex();
-        if (index < 0) {
-            showMessage("Select an appliance first.");
+        String roomName = (String) roomBox.getSelectedItem();
+        if (roomName == null) {
+            showMessage("Select a room first.");
             return;
         }
 
-        String roomName = (String) roomBox.getSelectedItem();
-        String appName = shownAppliances.get(index).getName();
-        controller.deleteAppliances(roomName, appName);
+        Room room = controller.findRoom(roomName);
+        if (room == null || room.getAppliances().isEmpty()) {
+            showMessage("No appliances in this room.");
+            return;
+        }
 
-        saveData();
-        refreshDashboard();
+        Appliances target = null;
+        int index = applianceList.getSelectedIndex();
+        if (index >= 0 && index < shownAppliances.size()) {
+            target = shownAppliances.get(index);
+        } else {
+            ArrayList<String> names = new ArrayList<>();
+            for (Appliances a : room.getAppliances()) {
+                names.add(a.getName());
+            }
+            Object chosen = JOptionPane.showInputDialog(
+                    frame, "Select appliance to remove:", "Remove Appliance",
+                    JOptionPane.QUESTION_MESSAGE, null, names.toArray(), names.get(0));
+            if (chosen == null) {
+                return;
+            }
+            target = controller.findAppliances(roomName, chosen.toString());
+        }
+
+        if (target != null) {
+            controller.deleteAppliances(roomName, target.getName());
+            saveData();
+            refreshDashboard();
+        }
     }
 
     private void removeRoom() {
