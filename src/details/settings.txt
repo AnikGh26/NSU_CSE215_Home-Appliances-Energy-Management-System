@@ -1,0 +1,2 @@
+tariffRate,7.5
+householdBudget,5000.0

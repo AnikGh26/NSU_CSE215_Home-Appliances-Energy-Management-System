@@ -1,10 +1,19 @@
-import java.util.Scanner;
+import javax.swing.UIManager;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner input = new Scanner(System.in);
-     
-
-        input.close();
+        
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            FileHandler files = new FileHandler("details");
+            double[] settings = files.loadSettings();
+            Controller controller = new Controller(settings[0]);
+            files.loadAll(controller);
+            Authentication auth = new Authentication(controller, files);
+            GUIClass gui = new GUIClass(controller, auth, files);
+            gui.show();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
