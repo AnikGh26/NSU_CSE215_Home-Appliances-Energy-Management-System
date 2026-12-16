@@ -86,7 +86,7 @@ public class FileHandler {
         ArrayList<Person> usersList = new ArrayList<Person>();
         File file = new File(usersFile);
         if (!file.exists()) {
-            usersList.add(new Admin("admin", "admin123", "Default Admin"));
+            usersList.add(new Admin("admin", "admin@123", "Default Admin"));
             saveUsers(usersList);
             return usersList;
         }
