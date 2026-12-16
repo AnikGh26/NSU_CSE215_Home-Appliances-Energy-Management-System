@@ -62,7 +62,6 @@ public class FileHandler {
         return logFile;
 
     }
-    
 
     public boolean saveUsers(ArrayList<Person> users) {
         try {
@@ -151,7 +150,6 @@ public class FileHandler {
         }
     }
 
-  
     public double[] loadSettings() {
         double tariffRate = 7.5;
         double householdBudget = 5000.0;
@@ -196,7 +194,6 @@ public class FileHandler {
         return new double[] { tariffRate, householdBudget };
     }
 
-   
     public boolean saveRooms(ArrayList<String[]> rooms) {
 
         try {
@@ -405,7 +402,9 @@ public class FileHandler {
                 } catch (NumberFormatException e) {
                     // bad number in the file, so the usage time stays 0
                 }
-                controller.addAppliances(row[2], appliance);
+                if (controller.findRoom(row[2]) != null) {
+                    controller.addAppliances(row[2], appliance);
+                }
             }
         }
     }

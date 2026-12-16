@@ -57,7 +57,7 @@ public abstract class Appliances implements Billable, Controllable {
     }
 
     public double getHours() {
-        return totalTime / 3600000.0;
+        return getTotalTime() / 3600000.0;
     }
 
     public double getUnits() {

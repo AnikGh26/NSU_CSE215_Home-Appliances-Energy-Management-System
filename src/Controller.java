@@ -49,14 +49,6 @@ public class Controller {
         return persons;
     }
 
-    public boolean addRoom(Room room) {
-        if (findPerson(room.getName()) != null) {
-            return false;
-        }
-        rooms.add(room);
-        return true;
-    }
-
     public Room findRoom(String name) {
         for (Room r : rooms) {
             if (r.getName().equals(name)) {
@@ -64,6 +56,20 @@ public class Controller {
             }
         }
         return null;
+    }
+
+    public boolean addRoom(Room room) {
+
+        if (room == null) {
+            return false;
+        }
+
+        if (findRoom(room.getName()) != null) {
+            return false;
+        }
+
+        rooms.add(room);
+        return true;
     }
 
     public boolean deleteRoom(String name) {
