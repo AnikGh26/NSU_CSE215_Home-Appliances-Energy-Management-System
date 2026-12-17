@@ -1,2 +1,10 @@
 MasterBedroom,Bedroom,0.0
-MasterBedroom Bathroom,Bathroom,0.0
+Bedroom_2,Bedroom,0.0
+Bedroom_3,Bedroom,0.0
+Bathroom_1,Bathroom,0.0
+Bathroom_2,Bathroom,0.0
+Bathroom_3,Bathroom,0.0
+Kitchen,Kitchen,0.0
+Dinning Room,Dining Room,0.0
+Living Room,Living Room,0.0
+Store Room,Others,0.0

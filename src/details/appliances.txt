@@ -1,6 +1,46 @@
-Light,Light1,MasterBedroom,319120
-Air Conditioner,AC,MasterBedroom,324531
-Light,RodLight,MasterBedroom,311557
-Light,LED Light,MasterBedroom Bathroom,252388
-Exhaust Fan,ExhaustFan,MasterBedroom Bathroom,244481
-Geyser,Geyser,MasterBedroom Bathroom,48211
+Air Conditioner,AC,MasterBedroom,1016961
+Light,RodLight,MasterBedroom,632680
+Light,LED Light,MasterBedroom,133632
+Light,Dim Light,MasterBedroom,0
+Fan,Ceiling Fan,MasterBedroom,77739
+Television,TV,MasterBedroom,77028
+Computer,Laptop,MasterBedroom,243289
+Light,Rod_Light,Bedroom_2,586290
+Fan,Ceiling_Fan,Bedroom_2,581276
+Air Conditioner,AC,Bedroom_2,942987
+Computer,PC,Bedroom_2,569981
+Light,LED Light,Bedroom_2,570990
+Light,Rod Light,Bedroom_3,612163
+Light,LED Light,Bedroom_3,595209
+Fan,Ceiling Fan,Bedroom_3,0
+Air Conditioner,AC,Bedroom_3,453840
+Iron,Iron,Bedroom_3,438854
+Light,LED Light,Bathroom_1,509709
+Exhaust Fan,Exhaust Fan,Bathroom_1,1614055
+Geyser,Geyser,Bathroom_1,132132
+Light,LED Light,Bathroom_2,662749
+Exhaust Fan,Exhaust Fan,Bathroom_2,641798
+Geyser,Geyser,Bathroom_2,580510
+Light,LED Light,Bathroom_3,899093
+Exhaust Fan,Exhaust Fan,Bathroom_3,874226
+Washing Machine,Washing Machine,Bathroom_3,807244
+Light,LED Light,Kitchen,934362
+Exhaust Fan,Exhaust Fan,Kitchen,541819
+Refrigerator,Mini Refrigerator,Kitchen,1534642
+Microwave Oven,Oven,Kitchen,103835
+Electric Kettle,Kettle,Kitchen,75309
+Rice Cooker,Rice Cooker,Kitchen,291208
+Blender,Blender,Kitchen,425645
+Light,Rod Light,Dinning Room,563171
+Light,LED Light,Dinning Room,1530725
+Refrigerator,DoubleDoor Refrigerator,Dinning Room,993327
+Microwave Oven,OTG,Dinning Room,398969
+Fan,Ceilling Fan,Dinning Room,0
+Light,Rod Light,Living Room,122507
+Light,LED Light,Living Room,819665
+Television,TV,Living Room,748094
+Fan,Ceiling Fan,Living Room,746545
+Computer,PC,Living Room,590310
+Light,LED Light,Store Room,422667
+Water Pump,Water Pumping Motor,Store Room,367644
+Exhaust Fan,Exhaust Fan,Store Room,279747

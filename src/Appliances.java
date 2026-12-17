@@ -27,10 +27,12 @@ public abstract class Appliances implements Billable, Controllable {
         return powerInWatt;
     }
 
+    @Override
     public boolean isOn() {
         return on;
     }
 
+    @Override
     public void switchOn() {
         if (on == false) {
             on = true;
@@ -38,6 +40,7 @@ public abstract class Appliances implements Billable, Controllable {
         }
     }
 
+    @Override
     public void switchOff() {
         if (on == true) {
             totalTime = totalTime + (System.currentTimeMillis() - startTime);
@@ -60,10 +63,12 @@ public abstract class Appliances implements Billable, Controllable {
         return getTotalTime() / 3600000.0;
     }
 
+    @Override
     public double getUnits() {
         return (powerInWatt * getHours()) / 1000;
     }
 
+    @Override
     public double getBill(double rateOfUnit) {
         return getUnits() * rateOfUnit;
     }

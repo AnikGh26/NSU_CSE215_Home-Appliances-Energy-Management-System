@@ -1,1 +1,4 @@
 ADMIN,admin,admin123,Default Admin
+USER,Alice,alice123,Michael Alice
+USER,Bob,bob123,Michael Bob
+USER,Emma,emma123,Emma Watson
