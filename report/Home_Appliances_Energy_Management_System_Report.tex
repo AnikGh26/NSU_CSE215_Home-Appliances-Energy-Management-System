@@ -1,0 +1,258 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}[
+  Path = /System/Library/Fonts/Supplemental/,
+  Extension = .ttf,
+  UprightFont = Times New Roman,
+  BoldFont = Times New Roman Bold,
+  ItalicFont = Times New Roman Italic,
+  BoldItalicFont = Times New Roman Bold Italic
+]
+\setmonofont{Courier New}[
+  Path = /System/Library/Fonts/Supplemental/,
+  Extension = .ttf,
+  UprightFont = Courier New,
+  BoldFont = Courier New Bold,
+  Scale = 0.86
+]
+
+\usepackage[a4paper,left=1.15in,right=1.0in,top=1.0in,bottom=1.0in]{geometry}
+\usepackage{setspace}
+\singlespacing
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdftitle={Home Appliances Energy Management System - CSE215L Project Report},
+  pdfauthor={Group 3 - CSE215L Section 05}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{4em}
+\sloppy
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CSE215L (Fall 2026) -- Section 05}
+\rhead{\small Home Appliances Energy Management System}
+\cfoot{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% -------------------- COVER PAGE --------------------
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+
+{\Large\bfseries NORTH SOUTH UNIVERSITY}\\[0.25cm]
+{\normalsize Department of Electrical and Computer Engineering}\\[1.1cm]
+
+{\large\bfseries CSE215L: Programming Language II Lab}\\
+{\normalsize Section: 05 \quad|\quad Semester: Fall 2026 \quad|\quad Group: 03}\\[1.1cm]
+
+\rule{\textwidth}{1.2pt}\\[0.45cm]
+{\LARGE\bfseries Final Project Report}\\[0.25cm]
+{\Large\bfseries Home Appliances Energy Management System}\\[0.35cm]
+\rule{\textwidth}{1.2pt}\\[1.2cm]
+
+{\normalsize\bfseries Submitted By}\\[0.35cm]
+\begin{tabular}{@{}cll@{}}
+\toprule
+\textbf{\#} & \textbf{Student Name} & \textbf{NSU ID} \\
+\midrule
+1 & Abrar Hasan & 2531505042 \\
+2 & Anik Ghosh & 2534167042 \\
+3 & Tahsinul Mohsin & 2524687642 \\
+4 & Tasneem Araf & 2521302042 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1.2cm}
+
+{\normalsize\bfseries Submitted To}\\[0.35cm]
+\begin{tabular}{@{}ll@{}}
+\textbf{Course Faculty:} & Ms. Silvia Ahmed, Senior Lecturer, ECE \\
+\textbf{Lab Instructor:} & Mir Faiyaz Hossain \\
+\end{tabular}
+
+\vfill
+
+{\normalsize\textbf{Submission Date:} December 19, 2026}
+
+\end{titlepage}
+
+% -------------------- 1. ABSTRACT --------------------
+\section{Abstract}
+Household electricity bills in Bangladesh are typically delivered as a single monthly total without showing how much individual devices or rooms contribute to the final amount. The Home Appliances Energy Management System addresses this gap using an Object-Oriented Java application with a Java Swing graphical user interface. Each household appliance is modeled with a fixed wattage rating and assigned to a typed room. When a device is switched on, the application tracks its elapsed active runtime, converts milliseconds into kilowatt-hours (kWh), and calculates real-time electricity costs in BDT using the configured tariff rate. The system supports role-based login for Admins and standard Residents, interactive room-wise cost breakdown via a custom Graphics2D pie chart, monthly budget monitoring with an over-budget status flag, and persistent text-file storage across sessions.
+
+% -------------------- 2. INTRODUCTION --------------------
+\section{Introduction}
+In most residential homes, homeowners only notice excessive electricity consumption after receiving an unexpectedly high monthly utility bill. High-draw appliances such as air conditioners, geysers, irons, and microwave ovens are often left running longer than needed, yet standard utility meters do not isolate per-room or per-appliance usage. Detecting wasteful habits or estimating monthly costs before the billing cycle ends is therefore difficult.
+
+This project implements a desktop simulation of a household energy monitor built in Java. Its primary objectives are:
+\begin{itemize}
+  \item \textbf{Role-Based Control:} Authenticate Admins and Residents through a login panel, giving Admins control over users, rooms, and appliances while letting Residents switch devices on or off.
+  \item \textbf{Accurate Time-Based Billing:} Measure active device runtime and compute energy units (kWh) and cost (BDT) per appliance, per room, and across the entire home.
+  \item \textbf{Visual Breakdown and Budget Alerts:} Render room cost shares in a pie chart and compare total household spending against a configured monthly budget limit.
+  \item \textbf{Persistent Storage:} Save user accounts, room configurations, tariff settings, and accumulated appliance runtimes in local files so state persists between runs.
+\end{itemize}
+
+% -------------------- 3. CLASS AND FUNCTION DESCRIPTIONS --------------------
+\section{Class and Function Descriptions}
+The codebase resides in \texttt{src/} and separates entry startup, domain models, business logic, persistence, and Swing presentation across modular classes.
+
+\subsection{Entry Point and Graphical Interface}
+\begin{itemize}
+  \item \texttt{Main}: Sets the cross-platform Metal Look and Feel so custom button colors render consistently across operating systems, loads settings and persisted data via \texttt{FileHandler}, initializes \texttt{Controller} and \texttt{Authentication}, and launches \texttt{GUIClass.show()}.
+  \item \texttt{GUIClass}: Manages the main \texttt{JFrame} (\texttt{1080x700}), builds \texttt{loginScreen()} and \texttt{dashboardScreen()}, updates room lists and appliance status via \texttt{refreshDashboard()}, and handles window-close cleanup (\texttt{switchOffAll()} and \texttt{saveData()}).
+  \item \texttt{GUIClass.\allowbreak PieChartPanel}: An inner \texttt{JPanel} subclass overriding \texttt{paintComponent(\allowbreak Graphics)} using \texttt{Graphics2D} to draw proportional colored arcs and a room-percentage legend directly from live room bills.
+\end{itemize}
+
+\subsection{Core Logic, Billing, Authentication, and Persistence}
+\begin{itemize}
+  \item \texttt{Controller}: Coordinates \texttt{Person} accounts, \texttt{Room} objects, the household budget, and an internal \texttt{ElectricityBillCalculator}. Key methods include \texttt{login()}, \texttt{addRoom()}, \texttt{deleteRoom()}, \texttt{addAppliances()}, \texttt{deleteAppliances()}, \texttt{getBillOf(\allowbreak Billable)}, \texttt{getHomeUnits()}, \texttt{getHomeBill()}, \texttt{getMostExpensiveRoom()}, \texttt{getMostExpensiveAppliance()}, and \texttt{isHomeOverBudget()}.
+  \item \texttt{Authentication}: Validates credentials and user roles at login, restricts user creation and removal to \texttt{ADMIN} accounts through \texttt{requireAdmin()}, enforces password length ($\ge 4$) and comma-free inputs, and updates \texttt{users.txt}.
+  \item \texttt{ElectricityBillCalculator}: Stores \texttt{rateOfUnit} (must be $> 0$) and computes per-room and household bills across \texttt{Appliances} lists using \texttt{getRoomBill()} and \texttt{getTotalBill()}.
+  \item \texttt{FileHandler}: Manages read/write persistence in \texttt{details/} across \texttt{users.txt}, \texttt{settings.txt}, \texttt{rooms.txt}, \texttt{appliances.txt}, and \texttt{log.txt}. Key methods are \texttt{saveAll()}, \texttt{loadAll()}, \texttt{loadUsers()}, \texttt{loadSettings()}, and \texttt{appendUsageLog()}.
+  \item \texttt{UsageTimer}: Wraps \texttt{java.util.Timer} to track elapsed seconds in a daemon thread, simulate hours via \texttt{addSimulatedHours()}, and format durations as \texttt{HH:MM:SS} via \texttt{getFormattedTime()}.
+\end{itemize}
+
+\subsection{Interfaces, Domain Hierarchies, and Exceptions}
+\begin{itemize}
+  \item \textbf{Interfaces:} \texttt{Billable} declares \texttt{getUnits()} and \texttt{getBill(double rateOfUnit)}; \texttt{Controllable} declares \texttt{switchOn()}, \texttt{switchOff()}, and \texttt{isOn()}.
+  \item \textbf{User Hierarchy:} Abstract \texttt{Person} holds \texttt{username}, \texttt{password}, and \texttt{fullName}, and declares abstract \texttt{getRole()}. \texttt{Admin} returns \texttt{"ADMIN"} and \texttt{User} returns \texttt{"USER"}.
+  \item \textbf{Room Hierarchy:} Abstract \texttt{Room} implements both \texttt{Billable} and \texttt{Controllable}, holds a \texttt{budget} and an \texttt{ArrayList<\allowbreak Appliances>}, aggregates room units and bills, and checks \texttt{isOverBudget()}. Its seven concrete subclasses are \texttt{Bedroom}, \texttt{Kitchen}, \texttt{Bathroom}, \texttt{DiningRoom}, \texttt{LivingRoom}, \texttt{StudyRoom}, and \texttt{OtherRoom}, each overriding \texttt{getRoomType()}.
+  \item \textbf{Appliance Hierarchy:} Abstract \texttt{Appliances} implements \texttt{Billable} and \texttt{Controllable}, tracks \texttt{powerInWatt}, \texttt{on}, \texttt{startTime}, and \texttt{totalTime}, and calculates energy and cost as:
+  \begin{gather*}
+    \text{Hours} = \frac{\text{totalTime (ms)}}{3{,}600{,}000}, \qquad
+    \text{Units (kWh)} = \frac{\text{powerInWatt} \times \text{Hours}}{1000}, \\
+    \text{Bill (BDT)} = \text{Units (kWh)} \times \text{rateOfUnit}.
+  \end{gather*}
+  Fifteen concrete subclasses define preset wattages and override \texttt{getType()}, listed in Table~\ref{tab:appliances}.
+  \item \textbf{Custom Exceptions:} \texttt{InvalidLoginException}, \texttt{AccessDeniedException}, \texttt{InvalidApplianceException}, and \texttt{InvalidRateException} extend \texttt{Exception} to isolate authentication, authorization, appliance validation, and tariff errors.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Concrete \texttt{Appliances} Subclasses and Preset Power Ratings}
+\label{tab:appliances}
+\begin{tabular}{@{}ll|ll|ll@{}}
+\toprule
+\textbf{Subclass} & \textbf{Power} & \textbf{Subclass} & \textbf{Power} & \textbf{Subclass} & \textbf{Power} \\
+\midrule
+\texttt{AirConditioner} & 1500 W & \texttt{Fan} & 75 W & \texttt{Refrigerator} & 150 W \\
+\texttt{Blender} & 400 W & \texttt{Geyser} & 2000 W & \texttt{RiceCooker} & 700 W \\
+\texttt{Computer} & 200 W & \texttt{Iron} & 1000 W & \texttt{Television} & 100 W \\
+\texttt{ElectricKettle} & 1500 W & \texttt{Light} & 20 W & \texttt{WashingMachine} & 500 W \\
+\texttt{ExhaustFan} & 40 W & \texttt{MicrowaveOven} & 1200 W & \texttt{WaterPump} & 750 W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------- 4. APPLICATION OF OOP CONCEPTS --------------------
+\section{Application of Object-Oriented Programming (OOP) Concepts}
+
+\subsection{Encapsulation}
+All model and service attributes are declared \texttt{private} to protect internal state. \texttt{Appliances} keeps \texttt{powerInWatt}, \texttt{startTime}, and \texttt{totalTime} private and validates positive wattage in its constructor. \texttt{ElectricityBillCalculator.\allowbreak setRateOfUnit()} rejects non-positive rates with \texttt{InvalidRateException}, and \texttt{Room.setBudget()} and \texttt{Controller.\allowbreak setHomeBudget()} reject negative budgets with \texttt{IllegalArgumentException}. \texttt{Authentication} strips commas and enforces minimum password length before persisting accounts.
+
+\subsection{Inheritance}
+Common state and behavior are factored into three abstract base classes: \texttt{Person}, \texttt{Room}, and \texttt{Appliances}. \texttt{Admin} and \texttt{User} inherit credential fields and getters from \texttt{Person}; the seven room classes inherit appliance collection management and aggregation logic from \texttt{Room}; and the fifteen appliance classes inherit timing, kWh calculation, and billing formulas from \texttt{Appliances}. The four custom exceptions inherit standard checked-exception handling from \texttt{java.lang.Exception}.
+
+\subsection{Polymorphism}
+Runtime polymorphism appears throughout the system. \texttt{Controller.\allowbreak getBillOf(\allowbreak Billable item)} accepts either a \texttt{Room} or an \texttt{Appliances} instance and dispatches \texttt{getBill()} to the actual runtime type. \texttt{Room} stores all fifteen device types inside \texttt{ArrayList<\allowbreak Appliances>}, and \texttt{Controller} stores both \texttt{Admin} and \texttt{User} instances inside \texttt{ArrayList<Person>}. Method overriding also differentiates behavior: \texttt{Room.getUnits()} sums the units of all devices inside the room, whereas \texttt{Appliances.getUnits()} computes units directly from wattage and elapsed hours. In \texttt{GUIClass}, \texttt{currentUser instanceof Admin} determines whether administrative buttons appear on the dashboard.
+
+\subsection{Abstraction}
+Two interfaces and three abstract classes define clean contracts while hiding internal implementation details. \texttt{Billable} exposes only \texttt{getUnits()} and \texttt{getBill(double)}, while \texttt{Controllable} exposes \texttt{switchOn()}, \texttt{switchOff()}, and \texttt{isOn()}. \texttt{Person}, \texttt{Room}, and \texttt{Appliances} cannot be instantiated directly and require concrete subclasses to supply \texttt{getRole()}, \texttt{getRoomType()}, and \texttt{getType()}. Callers such as \texttt{GUIClass} interact with \texttt{Controller}, \texttt{Authentication}, and \texttt{FileHandler} without handling raw millisecond math or file parsing.
+
+% -------------------- 5. UML CLASS DIAGRAMS --------------------
+\section{UML Class Diagrams}
+The project architecture is divided into two UML class diagrams created with draw.io (\url{https://app.diagrams.net}). Figure~\ref{fig:uml-core} presents the core architecture, interfaces, services, exceptions, and relationships (realization, inheritance, aggregation, composition, association, and dependency). Figure~\ref{fig:uml-hierarchy} shows the complete inheritance trees for all seven \texttt{Room} subclasses and all fifteen \texttt{Appliances} subclasses with their preset wattages.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/uml-core-architecture.png}
+  \caption{Core UML Class Diagram showing interfaces, abstract base classes, services, GUI, exceptions, and relationships.}
+  \label{fig:uml-core}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/uml-subclass-hierarchy.png}
+  \caption{Complete Subclass Hierarchy UML Diagram showing all 7 \texttt{Room} subclasses and all 15 \texttt{Appliances} subclasses.}
+  \label{fig:uml-hierarchy}
+\end{figure}
+
+% -------------------- 6. GUI SCREENSHOTS --------------------
+\section{Graphical User Interface (GUI) Screenshots}
+Figures~\ref{fig:gui-login}--\ref{fig:gui-user} show the running Java Swing application across authentication and role-specific dashboards.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{images/login-screen.png}
+  \caption{Login Screen authenticating username, masked password, and role (\texttt{USER} or \texttt{ADMIN}).}
+  \label{fig:gui-login}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{images/admin-dashboard.png}
+  \caption{Admin Dashboard displaying full room, appliance, and user management buttons alongside the live summary bar, room cost pie chart, and energy report.}
+  \label{fig:gui-admin}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{images/user-dashboard.png}
+  \caption{Resident (\texttt{USER}) Dashboard restricting controls to switching appliances \texttt{ON} or \texttt{OFF} while keeping live bills and room breakdowns visible.}
+  \label{fig:gui-user}
+\end{figure}
+
+% -------------------- 7. CONCLUSION --------------------
+\section{Conclusion}
+The Home Appliances Energy Management System fulfills all design objectives using clean Object-Oriented Java principles. Separate Admin and Resident interfaces enforce role-based access, millisecond-based device tracking produces accurate kWh and BDT bills, the custom Graphics2D pie chart makes room-level cost hotspots immediately visible, and file persistence retains configuration and usage state across sessions. Future extensions could include a live Swing timer for automatic dashboard refreshes without clicking refresh, GUI controls for editing tariff rates and room budgets directly, and hashed credential storage.
+
+% -------------------- 8. INDIVIDUAL CONTRIBUTIONS --------------------
+\section{Individual Contributions}
+Table~\ref{tab:contributions} summarizes each team member's contributions to software development and report preparation.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Team Member Contributions to Project Development and Report Preparation}
+\label{tab:contributions}
+\begin{tabularx}{\textwidth}{@{}p{2.5cm}p{2.0cm}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Name} & \textbf{NSU ID} & \textbf{Project Development} & \textbf{Report Preparation} \\
+\midrule
+Anik Ghosh & 2534167042 & Implemented \texttt{Controller}, \texttt{Authentication}, \texttt{GUIClass} (including \texttt{PieChartPanel}), \texttt{Main}, \texttt{Billable}, \texttt{Controllable}, \texttt{Room}/\texttt{Appliances} hierarchies, \texttt{ElectricityBillCalculator}, and custom exceptions. & Contributed class and function descriptions and verified technical accuracy of GUI screenshots and billing formulas. \\
+\addlinespace
+Abrar Hasan & 2531505042 & Implemented \texttt{FileHandler} for CSV persistence (\texttt{users.txt}, \texttt{rooms.txt}, \texttt{appliances.txt}, \texttt{settings.txt}, \texttt{log.txt}) and usage log validation. & Documented file persistence workflows, exception handling, and reviewed the OOP encapsulation and abstraction sections. \\
+\addlinespace
+Tahsinul Mohsin & 2524687642 & Implemented \texttt{Person}, \texttt{Admin}, \texttt{User}, and \texttt{UsageTimer}; created draw.io UML diagrams, runtime GUI screenshots, and LaTeX/Maven setup. & Authored the LaTeX report template, OOP mapping, UML class diagrams, and compiled the PDF and DOCX deliverables. \\
+\addlinespace
+Tasneem Araf & 2521302042 & Contributed to appliance wattage specifications, functional testing across Admin/User flows, and dataset verification. & Drafted the Abstract, Introduction, Conclusion, and proofread formatting, tables, and section alignment. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
